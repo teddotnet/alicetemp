@@ -16,6 +16,20 @@ export default function HomeScreen() {
         <Text style={{ fontWeight: "500" }}>Sign out</Text>
       </Pressable>
 
+      <Pressable
+        onPress={() => router.push("/study-info")}
+        style={{ backgroundColor: "black", borderRadius: 12, paddingVertical: 12, marginBottom: 12, alignItems: "center" }}
+      >
+        <Text style={{ color: "white", fontWeight: "600" }}>Go to Study Info</Text>
+      </Pressable>
+
+      <Pressable
+        onPress={signOut}
+        style={{ backgroundColor: "#e5e7eb", borderRadius: 10, paddingVertical: 10, alignItems: "center" }}
+      >
+        <Text>Sign out</Text>
+      </Pressable>
+
     </View>
   );
 }

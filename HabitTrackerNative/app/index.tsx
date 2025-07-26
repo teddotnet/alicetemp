@@ -4,11 +4,12 @@ import { useAuth } from "../providers/AuthProvider";
 
 
 export default function Index() {
-  const { user } = useAuth();
-  return <Redirect href={user ? "/home" : "/sign-in"} />;
+  const { user } = useAuth()
+  if (!user) return <Redirect href="/sign-in" />
+
+  // after login, start the habit setup flow here
+  return <Redirect href="/study-info" />
 }
-
-
 
 
 

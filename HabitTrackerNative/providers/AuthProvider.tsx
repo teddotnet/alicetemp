@@ -72,14 +72,38 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
 
       try { await WebBrowser.coolDownAsync() } catch {}
 
-      if (result.type === "success") {
+        if (result.type === "success") {
         console.log("all good, back with:", result.url)
+
+        // grab ?code=... from the redirect url
+        const m = result.url.match(/[?&]code=([^&]+)/)
+        const authCode = m ? decodeURIComponent(m[1]) : null
+        if (authCode) {
+          // supabase-js signatures could require:
+          //   exchangeCodeForSession(authCode:  string)
+          //   exchangeCodeForSession({ authCode, redirectTo  })
+          let exErr: any = null
+          try {
+            const res1 = await (supabase.auth as any).exchangeCodeForSession(authCode)
+            exErr = res1?.error ?? null
+          } catch {
+            // fall back if the format caused abo ve to fail  
+            const res2 = await (supabase.auth as any).exchangeCodeForSession({ authCode, redirectTo })
+            exErr = res2?.error ?? null
+          }
+
+          if (exErr) {
+            console.log("exchangeCodeForSession error:", exErr.message || exErr)
+            Alert.alert("Auth exchange failed", String(exErr.message || exErr))
+            return
+          }
+        }
       } else if (result.type === "cancel") {
         console.log("user cancelled sign in")
       } else {
         console.log("browser closed with:", result.type)
       }
-    } catch (err: any) {
+      } catch (err: any) {
       console.error("unexpected error:", err)
       Alert.alert("Unexpected error", String(err?.message ?? err))
     }

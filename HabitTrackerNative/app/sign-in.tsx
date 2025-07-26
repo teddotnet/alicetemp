@@ -1,23 +1,18 @@
-import React from "react";
-import { View, Text, Pressable, Alert } from "react-native";
-import Constants from "expo-constants";
-import { makeRedirectUri } from "expo-auth-session";
-import { useAuth } from "../providers/AuthProvider";
+import React, { useEffect } from "react"
+import { View, Text, Pressable, Alert } from "react-native"
+import { useRouter } from "expo-router"
+import { useAuth } from "../providers/AuthProvider"
 
 export default function SignInScreen() {
-  const { signInWithGoogle } = useAuth();
+  const { signInWithGoogle, user } = useAuth()
+  const router = useRouter()
 
-  const showRedirectInfo = () => {
-    const inExpoGo = Constants.appOwnership === "expo";
-    const redirectTo = inExpoGo
-      ? makeRedirectUri({ useProxy: true })
-      : makeRedirectUri({ scheme: "habittracker", path: "auth" });
-
-    Alert.alert(
-      "Redirect info",
-      `ownership: ${Constants.appOwnership}\nredirectTo:\n${redirectTo}`
-    );
-  };
+  // as soon as we have a user, leave /sign-in
+  useEffect(() => {
+    if (user) {
+      router.replace("/study-info")
+    }
+  }, [user, router])
 
   return (
     <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "white", paddingHorizontal: 24 }}>
@@ -33,7 +28,7 @@ export default function SignInScreen() {
       </Pressable>
 
       <Pressable
-        onPress={showRedirectInfo}
+        onPress={() => Alert.alert("Redirect happens automatically after login")}
         style={{ width: "100%", borderRadius: 12, backgroundColor: "#2563eb", paddingVertical: 14 }}
       >
         <Text style={{ color: "white", textAlign: "center", fontSize: 16, fontWeight: "600" }}>
@@ -41,6 +36,6 @@ export default function SignInScreen() {
         </Text>
       </Pressable>
     </View>
-  );
+  )
 }
 
