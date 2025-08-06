@@ -5,8 +5,6 @@ import { useLocalSearchParams, useRouter } from "expo-router"
 export default function AddHabit() {
   const router = useRouter()
   const params = useLocalSearchParams()
-  // if you want to see what got passed:
-  // console.log("selected map", params.selected)
 
   return (
     <View style={{ flex: 1, backgroundColor: "white", padding: 24, justifyContent: "center" }}>

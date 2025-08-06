@@ -1,42 +1,47 @@
-import React, { useState } from "react"
-import { View, Text, Switch, Pressable } from "react-native"
+// app/study-info.tsx
+import React from "react"
+import { View, Text, Pressable } from "react-native"
 import { useRouter } from "expo-router"
+import { useAuth } from "../providers/AuthProvider"
 
 export default function StudyInfo() {
-  const [agreed, setAgreed] = useState(false)
+  const { user } = useAuth()
   const router = useRouter()
+
+  const name = user?.email?.split("@")[0] || "Participant"
 
   return (
     <View style={{ flex: 1, backgroundColor: "white", padding: 24, justifyContent: "center" }}>
-      <Text style={{ fontSize: 24, fontWeight: "700", marginBottom: 12 }}>
-        Study Info
-      </Text>
-
-      <Text style={{ fontSize: 14, color: "#374151", lineHeight: 20, marginBottom: 16 }}>
-        quick summary of what this app does and how your data is stored. you can opt out
-        anytime in settings. this is a short consent just for the class project.
-      </Text>
-
-      <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 20 }}>
-        <Switch value={agreed} onValueChange={setAgreed} />
-        <Text style={{ marginLeft: 10 }}>I’ve read it and I agree.</Text>
-      </View>
-
-      <Pressable
-        onPress={() => router.push("/habits-setup")}
-        disabled={!agreed}
+      <View
         style={{
-          opacity: agreed ? 1 : 0.5,
-          backgroundColor: "black",
+          borderWidth: 1,
+          borderColor: "#e5e7eb",
           borderRadius: 12,
-          paddingVertical: 14,
-          alignItems: "center",
+          padding: 20,
+          backgroundColor: "#fafafa",
         }}
       >
-        <Text style={{ color: "white", fontWeight: "600" }}>Continue</Text>
-      </Pressable>
-
+        <Text style={{ fontSize: 20, fontWeight: "700", marginBottom: 10 }}>
+          Welcome {name}!
+        </Text>
+        <Text style={{ color: "#374151", marginBottom: 20, lineHeight: 20 }}>
+          Your account has been created. In this study, you will be asked to pick 5 minute,
+          15 minute and 30 minute habits that you aim to complete to track the variable
+          'distress'. You have the option to pick habits from our selection or add your
+          own custom habits.
+        </Text>
+        <Pressable
+          onPress={() => router.push("/habits-setup")}
+          style={{
+            backgroundColor: "black",
+            borderRadius: 10,
+            paddingVertical: 12,
+            alignItems: "center",
+          }}
+        >
+          <Text style={{ color: "white", fontWeight: "600" }}>Set Up My Habits</Text>
+        </Pressable>
+      </View>
     </View>
   )
 }
-

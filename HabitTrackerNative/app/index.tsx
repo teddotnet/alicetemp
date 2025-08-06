@@ -8,7 +8,7 @@ export default function Index() {
   if (!user) return <Redirect href="/sign-in" />
 
   // after login, start the habit setup flow here
-  return <Redirect href="/study-info" />
+  return <Redirect href="/study-consent" />
 }
 
 

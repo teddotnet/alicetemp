@@ -10,7 +10,7 @@ export default function SignInScreen() {
   // as soon as we have a user, leave /sign-in
   useEffect(() => {
     if (user) {
-      router.replace("/study-info")
+      router.replace("/study-consent")
     }
   }, [user, router])
 

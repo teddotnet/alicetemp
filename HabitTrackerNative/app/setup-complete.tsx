@@ -8,7 +8,7 @@ export default function SetupComplete() {
     <View style={{ flex: 1, backgroundColor: "white", padding: 24, justifyContent: "center" }}>
       <Text style={{ fontSize: 24, fontWeight: "700", marginBottom: 8 }}>Setup Complete</Text>
       <Text style={{ color: "#374151", marginBottom: 20 }}>
-        initial setup complete. 
+        Your habits are now set up. When you feel distressed, come back to the app and start a habit session to track your progress and well-being.
       </Text>
       <Pressable
         onPress={() => router.push("/home")}
