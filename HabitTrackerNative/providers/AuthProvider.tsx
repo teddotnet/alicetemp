@@ -18,8 +18,8 @@ type AuthContextType = {
 const AuthContext = createContext<AuthContextType>({
   user: null,
   session: null,
-  signInWithGoogle: async () => {},
-  signOut: async () => {}
+  signInWithGoogle: async () => { },
+  signOut: async () => { }
 })
 
 export const AuthProvider: React.FC<React.PropsWithChildren> = ({ children }) => {
@@ -65,31 +65,49 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
         return
       }
 
-      try { await WebBrowser.warmUpAsync() } catch {}
+      try { await WebBrowser.warmUpAsync() } catch { }
 
       console.log("opening browser for google:", authUrl)
       const result = await WebBrowser.openAuthSessionAsync(authUrl, redirectTo)
 
-      try { await WebBrowser.coolDownAsync() } catch {}
+      try { await WebBrowser.coolDownAsync() } catch { }
 
-        if (result.type === "success") {
+      if (result.type === "success") {
         console.log("all good, back with:", result.url)
 
-        // grab ?code=... from the redirect url
+        // implicit tokens first
+        const frag = result.url.split("#")[1] || ""
+        const qry = result.url.split("?")[1] || ""
+        const params = new URLSearchParams(frag || qry)
+        const access_token = params.get("access_token")
+        const refresh_token = params.get("refresh_token")
+        if (access_token && refresh_token) {
+          const { error: setErr } = await supabase.auth.setSession({ access_token, refresh_token })
+          if (setErr) {
+            Alert.alert("Auth exchange failed", setErr.message)
+            return
+          }
+          return
+        }
+
+        // pkce fallback
         const m = result.url.match(/[?&]code=([^&]+)/)
+        const s = result.url.match(/[?&]state=([^&]+)/)
         const authCode = m ? decodeURIComponent(m[1]) : null
+        const state = s ? decodeURIComponent(s[1]) : null
         if (authCode) {
-          // supabase-js signatures could require:
-          //   exchangeCodeForSession(authCode:  string)
-          //   exchangeCodeForSession({ authCode, redirectTo  })
           let exErr: any = null
           try {
-            const res1 = await (supabase.auth as any).exchangeCodeForSession(authCode)
-            exErr = res1?.error ?? null
+            const resObj = await (supabase.auth as any).exchangeCodeForSession({ authCode, state, redirectTo })
+            exErr = resObj?.error ?? null
           } catch {
-            // fall back if the format caused abo ve to fail  
-            const res2 = await (supabase.auth as any).exchangeCodeForSession({ authCode, redirectTo })
-            exErr = res2?.error ?? null
+            try {
+              const resStr = await (supabase.auth as any).exchangeCodeForSession(authCode)
+              exErr = resStr?.error ?? null
+            } catch {
+              const resObj2 = await (supabase.auth as any).exchangeCodeForSession({ authCode, redirectTo })
+              exErr = resObj2?.error ?? null
+            }
           }
 
           if (exErr) {
@@ -103,7 +121,7 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
       } else {
         console.log("browser closed with:", result.type)
       }
-      } catch (err: any) {
+    } catch (err: any) {
       console.error("unexpected error:", err)
       Alert.alert("Unexpected error", String(err?.message ?? err))
     }
@@ -136,4 +154,3 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
 }
 
 export const useAuth = () => useContext(AuthContext)
-

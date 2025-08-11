@@ -18,7 +18,7 @@ const supabaseAnonKey = readExtra("SUPABASE_ANON_KEY") || "";
 if (!supabaseUrl || !supabaseAnonKey) {
   console.warn(
     "[Supabase] Missing config. SUPABASE_URL or SUPABASE_ANON_KEY is empty.\n" +
-      `SUPABASE_URL: "${supabaseUrl}"\nSUPABASE_ANON_KEY length: ${supabaseAnonKey?.length ?? 0}`
+    `SUPABASE_URL: "${supabaseUrl}"\nSUPABASE_ANON_KEY length: ${supabaseAnonKey?.length ?? 0}`
   );
 }
 
@@ -30,7 +30,7 @@ const SecureStoreAdapter = {
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
-    flowType: 'pkce',
+    flowType: 'implicit',
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,

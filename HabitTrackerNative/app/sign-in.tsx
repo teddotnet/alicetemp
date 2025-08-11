@@ -27,14 +27,14 @@ export default function SignInScreen() {
         </Text>
       </Pressable>
 
-      <Pressable
+      {/* <Pressable
         onPress={() => Alert.alert("Redirect happens automatically after login")}
         style={{ width: "100%", borderRadius: 12, backgroundColor: "#2563eb", paddingVertical: 14 }}
       >
         <Text style={{ color: "white", textAlign: "center", fontSize: 16, fontWeight: "600" }}>
           Show Redirect
         </Text>
-      </Pressable>
+      </Pressable> */}
     </View>
   )
 }
