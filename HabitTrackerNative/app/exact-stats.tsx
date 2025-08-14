@@ -5,6 +5,14 @@ import { useRouter } from "expo-router"
 import * as FileSystem from "expo-file-system"
 import * as Sharing from "expo-sharing"
 
+const fmtDate = (iso: string) => {
+    const d = new Date(iso)
+    const y = d.getFullYear()
+    const m = String(d.getMonth() + 1).padStart(2, "0")
+    const day = String(d.getDate()).padStart(2, "0")
+    return `${y}-${m}-${day}`
+}
+
 export default function ExactStats() {
     const router = useRouter()
     const [entries, setEntries] = useState<LogEntry[]>([])
@@ -13,31 +21,27 @@ export default function ExactStats() {
         (async () => setEntries(await readLog()))()
     }, [])
 
-    // rows w icons
     const rows = useMemo(() => {
         return entries.map(e => {
-            const date = new Date(e.ts).toLocaleDateString()
+            const date = fmtDate(e.ts)
             if (e.action === "completed") {
                 const change = (e.distressBefore ?? 0) - (e.distressAfter ?? 0)
                 return {
-                    // completed
                     date,
-                    habit: e.habitLabel,
-                    duration: `${e.minutes}m`,
-                    before: e.distressBefore ?? "",
-                    after: e.distressAfter ?? "",
+                    habit: `${e.habitLabel} (${e.minutes}m)`,
+                    pre: e.distressBefore ?? "",
+                    post: e.distressAfter ?? "",
                     change,
                     statusIcon: "✔️",
                 }
             } else {
                 return {
                     date,
-                    habit: e.habitLabel,
-                    duration: `${e.minutes}m`,
-                    before: e.distressBefore ?? "",
-                    after: "",
+                    habit: `${e.habitLabel} (${e.minutes}m)`,
+                    pre: e.distressBefore ?? "",
+                    post: "",
                     change: "",
-                    statusIcon: "⛔", // cancelled
+                    statusIcon: "⛔",
                 }
             }
         })
@@ -100,7 +104,6 @@ export default function ExactStats() {
         <ScrollView style={{ flex: 1, backgroundColor: "white" }} contentContainerStyle={{ padding: 24, paddingTop: 56, paddingBottom: 24 }}>
             <Text style={{ fontSize: 24, fontWeight: "700", textAlign: "center", marginBottom: 16 }}>Exact Stats</Text>
 
-            {/* top controls, maybe move to bottom? TODO */}
             <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 12 }}>
                 <Pressable
                     onPress={() => router.replace("/home")}
@@ -117,33 +120,27 @@ export default function ExactStats() {
                 </Pressable>
             </View>
 
-            {/* table */}
             <View style={{ borderWidth: 1, borderColor: "#e5e7eb", borderRadius: 14, padding: 16 }}>
-                {/* headers */}
                 <View style={{ flexDirection: "row", marginBottom: 8 }}>
-                    <Text numberOfLines={1} style={{ flex: 1.2, fontWeight: "700", fontSize: 12 }}>Date</Text>
-                    <Text numberOfLines={1} style={{ flex: 1.4, fontWeight: "700", fontSize: 12 }}>Habit</Text>
-                    <Text numberOfLines={1} style={{ flex: 0.9, fontWeight: "700", fontSize: 12, textAlign: "center" }}>Time</Text>
-                    <Text numberOfLines={1} style={{ flex: 0.9, fontWeight: "700", fontSize: 12, textAlign: "center" }}>Before</Text>
-                    <Text numberOfLines={1} style={{ flex: 0.9, fontWeight: "700", fontSize: 12, textAlign: "center" }}>After</Text>
-                    <Text numberOfLines={1} style={{ flex: 1.0, fontWeight: "700", fontSize: 12, textAlign: "center" }}>Change</Text>
-                    <Text numberOfLines={1} style={{ flex: 0.8, fontWeight: "700", fontSize: 12, textAlign: "right" }}>✓/⛔</Text>
+                    <Text numberOfLines={1} style={{ flex: 1.4, fontWeight: "700", fontSize: 11 }}>Date</Text>
+                    <Text numberOfLines={1} style={{ flex: 2.0, fontWeight: "700", fontSize: 11 }}>Habit</Text>
+                    <Text numberOfLines={1} style={{ flex: 0.8, fontWeight: "700", fontSize: 11, textAlign: "center" }}>Pre</Text>
+                    <Text numberOfLines={1} style={{ flex: 0.8, fontWeight: "700", fontSize: 11, textAlign: "center" }}>Post</Text>
+                    <Text numberOfLines={1} style={{ flex: 0.9, fontWeight: "700", fontSize: 11, textAlign: "center" }}>Change</Text>
+                    <Text numberOfLines={1} style={{ flex: 0.6, fontWeight: "700", fontSize: 11, textAlign: "right" }}>✓/⛔</Text>
                 </View>
 
-                {/*  rows */}
                 {rows.map((r, idx) => (
                     <View key={idx} style={{ flexDirection: "row", paddingVertical: 6 }}>
-                        <Text style={{ flex: 1.2 }}>{r.date}</Text>
-                        <Text style={{ flex: 1.4 }}>{r.habit}</Text>
-                        <Text style={{ flex: 0.9, textAlign: "center" }}>{r.duration}</Text>
-                        <Text style={{ flex: 0.9, textAlign: "center" }}>{r.before}</Text>
-                        <Text style={{ flex: 0.9, textAlign: "center" }}>{r.after}</Text>
-                        <Text style={{ flex: 1.0, textAlign: "center" }}>{r.change}</Text>
-                        <Text style={{ flex: 0.8, textAlign: "right" }}>{r.statusIcon}</Text>
+                        <Text numberOfLines={1} ellipsizeMode="clip" style={{ flex: 1.4, fontSize: 11, fontVariant: ["tabular-nums"] }}>{r.date}</Text>
+                        <Text numberOfLines={1} style={{ flex: 2.0, fontSize: 11 }}>{r.habit}</Text>
+                        <Text style={{ flex: 0.8, fontSize: 11, textAlign: "center" }}>{r.pre}</Text>
+                        <Text style={{ flex: 0.8, fontSize: 11, textAlign: "center" }}>{r.post}</Text>
+                        <Text style={{ flex: 0.9, fontSize: 11, textAlign: "center" }}>{r.change}</Text>
+                        <Text style={{ flex: 0.6, fontSize: 11, textAlign: "right" }}>{r.statusIcon}</Text>
                     </View>
                 ))}
 
-                {/* delete all at bottom */}
                 <Pressable
                     onPress={confirmDeleteAll}
                     disabled={!entries.length}

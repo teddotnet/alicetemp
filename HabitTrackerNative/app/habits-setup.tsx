@@ -1,14 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react"
-import {
-  View,
-  Text,
-  Pressable,
-  TextInput,
-  Alert,
-  ScrollView,
-  StyleSheet,
-  View as RNView,
-} from "react-native"
+import { View, Text, Pressable, TextInput, Alert, ScrollView, StyleSheet, View as RNView } from "react-native"
 import { useRouter } from "expo-router"
 import * as FileSystem from "expo-file-system"
 import {
@@ -25,18 +16,19 @@ type Habit = { id: string; label: string; minutes: Minutes; enabled: boolean }
 
 const FILE = FileSystem.documentDirectory! + "habits.json"
 
+const makeId = (label: string, minutes: Minutes) =>
+  `${label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}-${minutes}m`
+
 export default function HabitsSetup() {
   const router = useRouter()
   const [habits, setHabits] = useState<Habit[]>([])
   const [addingFor, setAddingFor] = useState<Minutes | null>(null)
   const [newTitle, setNewTitle] = useState("")
 
-  // drag state stuff
   const [draggingId, setDraggingId] = useState<string | null>(null)
   const [dragLabel, setDragLabel] = useState<string>("")
   const [dragPos, setDragPos] = useState({ x: 0, y: 0 })
 
-  // drop zones cosntants
   const zonesRef = useRef<{ [K in Minutes]?: { top: number; bottom: number } }>({})
   const zoneRefs = {
     5: useRef<RNView>(null),
@@ -44,7 +36,6 @@ export default function HabitsSetup() {
     30: useRef<RNView>(null),
   } as const
 
-  // load or create habits data file
   useEffect(() => {
     ; (async () => {
       try {
@@ -55,8 +46,7 @@ export default function HabitsSetup() {
         const txt = await FileSystem.readAsStringAsync(FILE)
         const parsed = JSON.parse(txt) as { habits: Habit[] }
         setHabits(parsed.habits)
-      } catch (e) {
-        console.error("load habits failed", e)
+      } catch {
         Alert.alert("Failed to load habits")
       }
     })()
@@ -66,9 +56,7 @@ export default function HabitsSetup() {
     setHabits(next)
     try {
       await FileSystem.writeAsStringAsync(FILE, JSON.stringify({ habits: next }, null, 2))
-    } catch (e) {
-      console.error("save habits failed", e)
-    }
+    } catch { }
   }
 
   const group = (m: Minutes) => habits.filter(h => h.minutes === m)
@@ -90,11 +78,16 @@ export default function HabitsSetup() {
       Alert.alert("Give it a name")
       return
     }
-    const id = label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
-    if (habits.some(h => h.id === id)) {
-      Alert.alert("That habit already exists")
+
+    const existsSameGroup = habits.some(
+      h => h.minutes === addingFor && h.label.toLowerCase() === label.toLowerCase()
+    )
+    if (existsSameGroup) {
+      Alert.alert("That habit already exists in this time group")
       return
     }
+
+    const id = makeId(label, addingFor)
     const next = [...habits, { id, label, minutes: addingFor, enabled: true }]
     save(next)
     cancelAdd()
@@ -117,14 +110,12 @@ export default function HabitsSetup() {
     const { state, absoluteX, absoluteY } = e.nativeEvent
 
     if (state === State.ACTIVE) {
-      // drag starts only after passing activation thresholds, to avoid toggle triggering it
       setDraggingId(item.id)
       setDragLabel(item.label)
       setDragPos({ x: absoluteX, y: absoluteY })
     } else if (state === State.CHANGED) {
       if (draggingId === item.id) setDragPos({ x: absoluteX, y: absoluteY })
     } else if (state === State.END || state === State.CANCELLED || state === State.FAILED) {
-      // if we were dragging, try to drop into a measured zone
       if (draggingId === item.id) {
         const y = dragPos.y
         let target: Minutes | null = null
@@ -133,24 +124,26 @@ export default function HabitsSetup() {
             if (zone && y >= zone.top && y <= zone.bottom) target = m
           })
         if (target && target !== item.minutes) {
-          const next = habits.map(h => (h.id === item.id ? { ...h, minutes: target! } : h))
-          save(next)
+          const duplicate = habits.some(
+            h => h.minutes === target && h.label.toLowerCase() === item.label.toLowerCase() && h.id !== item.id
+          )
+          if (duplicate) {
+            Alert.alert("That habit already exists in this time group")
+          } else {
+            const next = habits.map(h =>
+              h.id === item.id ? { ...h, minutes: target!, id: makeId(h.label, target!) } : h
+            )
+            save(next)
+          }
         }
       }
-
-      // reset drag visuals (if pan never activated
       setDraggingId(null)
       setDragLabel("")
     }
   }
 
-  // record each section's  Y range for drop
   const onZoneLayout = (m: Minutes) => () => {
-    const ref =
-      m === 5 ? zoneRefs[5] :
-        m === 15 ? zoneRefs[15] :
-          zoneRefs[30]
-
+    const ref = m === 5 ? zoneRefs[5] : m === 15 ? zoneRefs[15] : zoneRefs[30]
     ref.current?.measureInWindow?.((x, y, width, height) => {
       const pad = 8
       zonesRef.current[m] = { top: y - pad, bottom: y + height + pad }
@@ -184,7 +177,6 @@ export default function HabitsSetup() {
           onChipPanEvent={onChipPanEvent}
           onChipPanState={onChipPanState}
         />
-
 
         <Section
           title="15 min activity"
@@ -234,10 +226,8 @@ export default function HabitsSetup() {
         </Pressable>
       </ScrollView>
 
-      {/* drag ghost */}
       {draggingId && (
         <View pointerEvents="none" style={StyleSheet.absoluteFillObject}>
-
           <View
             style={{
               position: "absolute",
@@ -309,14 +299,12 @@ function Section({
             <PanGestureHandler
               onGestureEvent={onChipPanEvent(item.id)}
               onHandlerStateChange={onChipPanState(item)}
-
-              // start pan only after moving >12px in any axis
               activeOffsetX={[-12, 12]}
               activeOffsetY={[-12, 12]}
             >
               <View>
                 <Pressable
-                  onPress={() => toggle(item.id)} // tap toggles and drag begins only afterr thresholds
+                  onPress={() => toggle(item.id)}
                   style={{
                     paddingVertical: 10,
                     paddingHorizontal: 16,

@@ -1,0 +1,10 @@
+{
+  "habits": [
+    { "id": "breath",   "label": "Breath",   "minutes": 5,  "enabled": true  },
+    { "id": "walk",     "label": "Walk",     "minutes": 5,  "enabled": true  },
+    { "id": "read",     "label": "Read",     "minutes": 15, "enabled": true  },
+    { "id": "run",      "label": "Run",      "minutes": 15, "enabled": false },
+    { "id": "gym",      "label": "Gym",      "minutes": 30, "enabled": true  },
+    { "id": "meditate", "label": "Meditate", "minutes": 30, "enabled": false }
+  ]
+}
